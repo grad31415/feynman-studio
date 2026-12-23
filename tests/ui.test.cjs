@@ -46,6 +46,14 @@ async function test(browser) {
     await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v;}}}));
     await page.goto(url);
     await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await txt('#modelText'),'実スカラー場');
+    assert.equal(await txt('#title'),'スカラー散乱');
+    assert.equal((await data()).exampleId,'phi');
+    assert.equal(await count('.part'),3);
+    assert.equal(await count('.edge'),1);
+    assert.match(await formula(),/p_\{1\}\+p_\{2\}/);
+    await shot('scalar-start');
+    await act('examples');await act('example:ann');
     assert.equal(await count('.part'),74);
     assert.equal(await count('.formula [data-part]'),7);
     const before=await formula();

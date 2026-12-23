@@ -29,17 +29,29 @@
     arrows:config.arrows,internal:config.internal});
   const internalId=id=>'q_{'+(graph.edges.findIndex(e=>e.id===id)+1)+'}';
   const snap=x=>config.snap?Math.round(x/22)*22:x;
-  let storageError='';
+  let storageError='',previousDoc=null;
   try {
     const saved=localStorage.getItem(storage);
-    if (saved) doc=G.read(saved);
+    if (saved) {
+      const last=G.read(saved);
+      // Fresh links start with scalar scattering. Only an edited history
+      // entry should resume the autosave when reloaded.
+      if (history.state?.fdEdited) doc=last;
+      else {
+        doc.metric=last.metric;
+        if (JSON.stringify(last)!==JSON.stringify(doc)) previousDoc=last;
+      }
+    }
     const prefs=JSON.parse(localStorage.getItem(prefsKey)||'{}');
     for (const k of Object.keys(config)) if (typeof prefs[k]==='boolean') config[k]=prefs[k];
   } catch(e) {storageError='前回の保存データを読み込めませんでした。';}
   const serialize=()=>JSON.stringify(doc);
-  function save() {
+  function save(edited=true) {
     let ok=true;
     try {localStorage.setItem(storage,serialize());} catch {ok=false;}
+    if (ok&&edited&&!history.state?.fdEdited) {
+      try {history.replaceState({...history.state,fdEdited:true},'');} catch {}
+    }
     $('#saved').innerHTML=ok?icon('saved',15)+'保存済み':icon('warning',15)+'未保存';
     $('#saved').title=ok?'このブラウザに自動保存しています':'自動保存できません。ファイルから保存してください。';
   }
@@ -504,7 +516,8 @@
       '<hr>'+item('custom','カスタム実スカラー場','pen',doc.modelId==='custom')),
     groups:b=>popover('groups',b,['',...new Set(model.vertices.map(v=>v.group))].map(g=>
       item('filter:'+g,esc(g||'すべての頂点'),'',g===group,model.vertices.filter(v=>!g||g===v.group).length)).join('')),
-    files:b=>popover('files',b,item('new','新規作成','add',false,'Ctrl+N')+item('open','ファイルを開く','folder',false,'Ctrl+O')+
+    files:b=>popover('files',b,(previousDoc?item('resume','前回の図を開く','back')+'<hr>':'')+
+      item('new','新規作成','add',false,'Ctrl+N')+item('open','ファイルを開く','folder',false,'Ctrl+O')+
       item('save','JSON に保存','save',false,'Ctrl+S')+'<hr>'+item('rename','名前を変更','pen')),
     settings:b=>popover('settings',b,setting('labels','粒子ラベル')+setting('momenta','外線の運動量')+
       setting('internal','内部線の運動量')+setting('arrows','運動量の矢印')+
@@ -655,8 +668,9 @@
   }
   function help() {
     showDialog('Feynman Studio の使い方',`
-      <div class="helpnote">最初の図で、中央の光子の波線をクリックして「切り離す」を選びます。現れたオレンジの端点をもう一方に重ねると、振幅が元に戻ります。</div>
-      ${/^https?:$/.test(location.protocol)?`<p><a href="Feynman%20Studio.html?v=1.2" download="Feynman Studio.html">オフライン版を保存</a>　<a href="作例100.zip?v=1.2" download>作例100件を保存</a>　<a href="https://github.com/grad31415/feynman-studio" target="_blank" rel="noopener noreferrer">GitHub・使い方</a></p>
+      <div class="helpnote">最初の「スカラー散乱」で、中央の破線をクリックして「切り離す」を選びます。現れたオレンジの端点をもう一方に重ねると、振幅が元に戻ります。</div>
+      <p>リンクを新しく開くと実スカラー場で始まります。前回の編集を続けるには「ファイル」→「前回の図を開く」を選びます。編集すると自動保存が更新されます。</p>
+      ${/^https?:$/.test(location.protocol)?`<p><a href="Feynman%20Studio.html?v=1.2.1" download="Feynman Studio.html">オフライン版を保存</a>　<a href="作例100.zip?v=1.2" download>作例100件を保存</a>　<a href="https://github.com/grad31415/feynman-studio" target="_blank" rel="noopener noreferrer">GitHub・使い方</a></p>
       <p>公開ページとオフライン版の間で図を移すには、元の画面で「JSON に保存」を選び、移行先で「ファイルを開く」を使います。</p>`:''}
       <h3>手で組み立てる</h3>
       <ol><li>モデルを選んで「ラグランジアン」で相互作用を設定します。式を直接入力できるのは実スカラー場です。</li>
@@ -951,6 +965,10 @@
       if (chosenWire()||['node','edge'].includes(current?.kind)) return deleteItem();
       if (hasParts()) {edit(()=>{doc.graph=G.empty();delete doc.exampleId;doc.title='無題のダイアグラム';},{fit:true});toast('キャンバスを空にしました。Ctrl+Z で元に戻せます。');}
     },
+    resume:()=>{
+      if (!previousDoc) return;
+      setDoc(previousDoc);previousDoc=null;
+    },
     new:()=>setDoc({...doc,exampleId:undefined,graph:G.empty(),title:'無題のダイアグラム'}),
     save:()=>download(serialize(),'.feynman.json','application/json'),open:()=>$('#loadFile').click(),
     export:()=>{},texFile:()=>download(X.document(model,graph,opts()),'.tex','application/x-tex'),
@@ -1013,5 +1031,9 @@
   $('#emptyIcon').innerHTML=icon('branch',42);
   update(true);
   document.fonts.ready.then(fitFormula);
-  if (storageError) toast(storageError,true);else save();
+  if (storageError) toast(storageError,true);
+  else if (previousDoc) {
+    $('#saved').innerHTML=btn('resume','前回の図を開く','back','link');
+    $('#saved').title=previousDoc.title;
+  } else save(false);
 })();

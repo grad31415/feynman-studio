@@ -43,6 +43,11 @@ async function test(browser) {
     await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied=t}}));
     await page.goto(url);
     await page.evaluate(()=>document.fonts.ready);
+    await act('enumerate');
+    assert.equal(await get('#genModel').inputValue(),'scalar');
+    assert.equal(await get('[data-species="3"]').inputValue(),'phi');
+    await act('close');
+    await act('examples');await act('example:ann');
     const first=await doc();
     await act('enumerate');
     assert.equal(await get('#genModel').inputValue(),'sm');

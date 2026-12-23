@@ -44,7 +44,7 @@
     examples.push(meta);
     recipes.set(id,{meta,slots,layout,particles,inputs:initial.length,text:options.text});
   }
-  function example(id='ann',metric=1) {
+  function example(id='phi',metric=1) {
     const recipe=recipes.get(id);
     if (!recipe) throw Error('この作例は登録されていません。');
     const {meta,slots,layout,particles,inputs,text}=recipe;
