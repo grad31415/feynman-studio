@@ -20,7 +20,7 @@ const assembled=read('index.html')
     return '';
   })
   .replace('</body>',()=>scripts.join('\n')+'\n</body>')
-  .replace('<html lang="ja">',()=>'<html lang="ja">\n<!-- Feynman Studio 1.2 / KaTeX v0.16.22\n'+read('vendor/katex/LICENSE')+'-->');
+  .replace('<html lang="ja">',()=>'<html lang="ja">\n<!-- Feynman Studio 1.3 / KaTeX v0.16.22\n'+read('vendor/katex/LICENSE')+'-->');
 if (/<script defer src=|<link rel="stylesheet"/.test(assembled)) throw Error('An external script or stylesheet was not inlined.');
 const file=path.join(base,'Feynman Studio.html');
 fs.writeFileSync(file,assembled);

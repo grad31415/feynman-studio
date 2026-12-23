@@ -1,8 +1,12 @@
-# Feynman Studio 1.2
+# Feynman Studio 1.3
 
-ファインマン図を手で組み立てたり、理論・外線・ループ数から生成したりできる日本語のブラウザアプリです。図の線や頂点にカーソルを合わせると、散乱振幅のどの因子に対応するかが分かります。
+ファインマン図を手で組み立てたり、理論・外線・ループ数から生成したりできる日本語・英語対応のブラウザアプリです。図の線や頂点にカーソルを合わせると、散乱振幅のどの因子に対応するかが分かります。
 
-**[アプリを開く](https://grad31415.github.io/feynman-studio/)**　｜　[使い方と計算規約](使い方.md)　｜　[作例100件の ZIP](https://grad31415.github.io/feynman-studio/作例100.zip)
+**[アプリを開く](https://grad31415.github.io/feynman-studio/)**　｜　[日本語](https://grad31415.github.io/feynman-studio/?lang=ja)　｜　[English](https://grad31415.github.io/feynman-studio/?lang=en)　｜　[使い方と計算規約](使い方.md)　｜　[作例100件の ZIP](https://grad31415.github.io/feynman-studio/作例100.zip)
+
+右上の **English** ／ **日本語** で表示を切り替えられます。編集中の図・計量・操作履歴は保持され、選んだ言語はブラウザに保存されます。100件の作例とパーツはどちらの言語でも検索できます。
+
+**[Open Feynman Studio in English](https://grad31415.github.io/feynman-studio/?lang=en)** to build Feynman diagrams, list amplitudes, inspect UV power counting and copy LaTeX or TikZ. Start with the real scalar example or browse all 100 examples. Use the language button in the header to switch between Japanese and English without resetting the editor. [Download the offline app](https://grad31415.github.io/feynman-studio/Feynman%20Studio.html) for the same controls in a single file. The separate ZIP and PDF guides are in Japanese.
 
 ![QED の光子・光子散乱。図単独の発散次数と、対称性に必要な図の和に対する制約を比較](画面例.png)
 

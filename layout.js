@@ -1,6 +1,8 @@
 (() => {
   'use strict';
-  const G=globalThis.FDGraph;
+    const G=globalThis.FDGraph;
+  if (typeof module==='object'&&module.exports) require('./locale.js');
+  const {choose}=globalThis.FDLocale;
   const pi=Math.PI,tau=2*pi;
   const round=n=>Math.round(n*100)/100;
   const point=(x,y)=>({x:round(x),y:round(y)});
@@ -182,17 +184,17 @@
       const f=model.fields[types.get(spec.types[a]).legs[j].field];
       return f.id==='W'&&f.antiLabel?'W':f.label;
     });
-    if(!names.length)return '接触項';
+    if(!names.length)return choose('接触項','Contact term');
     const freq=new Map();
     for(const f of names)freq.set(f,(freq.get(f)||0)+1);
-    const lines=[...freq].map(([f,n])=>n===1?f:f+' × '+n).join('、');
+    const lines=[...freq].map(([f,n])=>n===1?f:f+' × '+n).join(choose('、',', '));
     if(spec.types.length===2&&spec.ends.length===4&&request.states.map(s=>Number(s.incoming)).join('')==='1100'&&
         spec.edges.every(([a,,b])=>a!==b)) {
       const a=spec.ends[0][0],other=spec.ends.findIndex(([v],i)=>i!==0&&v===a);
       if(other>0&&spec.ends.filter(([v])=>v===a).length===2)
-        return ['','s','t','u'][other]+' チャネル · '+lines+(names.length===1?' 交換':'');
+        return ['','s','t','u'][other]+choose(' チャネル · ',' channel · ')+lines+(names.length===1?choose(' 交換',' exchange'):'');
     }
-    return (spec.edges.some(([a,,b])=>a===b)?'自己ループ · ':'内部線　')+lines;
+    return (spec.edges.some(([a,,b])=>a===b)?choose('自己ループ · ','Self-loop · '):choose('内部線　','Internal · '))+lines;
   }
   function process(model,states,tex=true) {
     const side=incoming=>states.filter(s=>s.incoming===incoming).map(({field,anti})=>{

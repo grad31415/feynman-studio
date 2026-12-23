@@ -42,6 +42,10 @@ header{height:var(--header);display:flex;align-items:center;border-bottom:1px so
 #title,#modelText,.truncate{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #saved{font-size:12px;gap:5px;color:#78879e;white-space:nowrap;flex:none}
 .actions{gap:10px}
+#language{padding:0 10px;min-width:92px;gap:6px;color:#425578}
+#language .icon{color:#48659b}
+#language:hover{color:var(--blue);border-color:#b9cbf7;background:#f7faff}
+#language span{display:inline}
 main{display:flex;height:calc(100% - var(--header))}
 aside{width:var(--side);border-right:1px solid var(--line);flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:#fff;z-index:3}
 #theory{padding:22px var(--gap) 20px;border-bottom:1px solid var(--line)}
@@ -489,7 +493,8 @@ dialog:has(#genBody) .dfoot{flex-wrap:wrap;gap:8px}
 .genRowButtons{gap:17px}
 .genRowButtons .btn{margin-left:auto;color:#174fcf}
 #genSource{resize:none;height:55dvh;font:13px/1.6 Consolas,monospace}
-@media(max-width:960px){.genLong{display:none}}
+.genShort{display:none}
+@media(max-width:960px){.genLong{display:none}.genShort{display:inline}}
 @media(max-width:670px){
   dialog:has(#genBody) .dbody{padding:13px}
   .genParams{grid-template-columns:1fr 90px;gap:8px}
@@ -538,3 +543,40 @@ dialog:has(#genBody) .dfoot{flex-wrap:wrap;gap:8px}
   #toolrow .tools:not(.dock){gap:2px}
 }
 @media(prefers-reduced-motion:reduce){.genSpinner{animation:none}}
+
+/* Keep both the language switch and the main tools reachable on narrow screens. */
+html:lang(en) #modelText{font-size:13px;text-align:left;white-space:normal;line-height:1.2}
+html:lang(en) .example strong,html:lang(en) .example small{white-space:normal;overflow-wrap:anywhere}
+html:lang(en) .example .exMeta{flex-wrap:wrap;gap:2px}
+html:lang(en) .propPart small{white-space:normal;line-height:1.2}
+html:lang(en) .dfoot{flex-wrap:wrap;row-gap:8px}
+html:lang(en) #theory .row h2{white-space:nowrap}
+@media(max-width:800px){
+  #language{min-width:66px;font-size:12px;padding:0 8px}
+  #language .icon{display:none}
+}
+@media(min-width:571px) and (max-width:640px){
+  #toolrow .tools{gap:5px}
+  #toolrow .tools.dock{gap:1px}
+  #toolrow .tools.dock .icon-btn:not(#mobileSign){width:30px}
+}
+@media(max-width:570px){
+  #language{min-width:55px;padding:0 6px;font-size:11.5px}
+  html:lang(en) #tabs{gap:8px}
+  html:lang(en) .genParams select{font-size:13px}
+}
+@media(max-width:470px){
+  .brand span{display:none}
+}
+@media(max-width:403px){
+  html:lang(en) .genLaunch+button span{display:none}
+  html:lang(en) #toolrow .tools .genLaunch+button .icon:first-child{display:block}
+  html:lang(en) .genLaunch+button{width:34px}
+}
+@media(max-width:370px){
+  html:lang(en) #tabs{gap:5px}
+  html:lang(en) #status .meta{gap:5px}
+  html:lang(en) #status .link .icon{display:none}
+  html:lang(en) #status{padding-inline:7px;gap:5px}
+  html:lang(en) #tabs button{font-size:10.5px}
+}

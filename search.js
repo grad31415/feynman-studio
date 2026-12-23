@@ -2,6 +2,7 @@
   'use strict';
   const M=globalThis.FDModels,G=globalThis.FDGraph,L=globalThis.FDAutoLayout;
   const {esc}=FDArt,T=String.raw;
+  const {tr,choose}=globalThis.FDLocale;
   const modeNames={scatter:'散乱用',connected:'連結図すべて','1pi':'1PI のみ'};
   const explanations={
     scatter:'内部線1本を切って外線が0本または1本の側が生じる図を除きます。外脚補正と1点部分図を除く設定です。',
@@ -22,11 +23,18 @@
     bsm:['S S','h h'],yukawa:['psi phi','psi phi'],scalar:['phi phi','phi phi']};
   const signature=d=>JSON.stringify([d.modelId,d.modelId==='custom'?d.text:'',d.disabled]);
   const resultKey=(d,states,loops)=>JSON.stringify([signature(d),states.map(s=>[s.field,!!s.anti,s.incoming]),loops]);
-  const digit=n=>n.toLocaleString('ja-JP');
-  const action=(id,text,cls='btn',image='',attr='')=>`<button data-gen="${id}" class="${cls}" ${attr}>${image?icon(image,16):''}${esc(text)}</button>`;
-  const option=(value,text,current)=>`<option value="${esc(value)}"${value===current?' selected':''}>${esc(text)}</option>`;
+  const digit=n=>n.toLocaleString(choose('ja-JP','en-US'));
+  const action=(id,text,cls='btn',image='',attr='')=>`<button data-gen="${id}" class="${cls}" ${attr}>${image?icon(image,16):''}${esc(tr(text))}</button>`;
+  const option=(value,text,current)=>`<option value="${esc(value)}"${value===current?' selected':''}>${esc(tr(text))}</option>`;
   const names=(f,anti)=>anti?f.antiLabel:f.label;
-  const labelLoops=k=>k?k+' ループ':'ツリー';
+  const labelLoops=k=>k?choose(k+' ループ',k+(k===1?' loop':' loops')):tr('ツリー');
+  function particleName(f,anti) {
+    if (!anti||f.id==='W') return tr(f.name);
+    if (f.id==='e') return choose('陽電子','Positron');
+    const antiNames={m:'Antimuon',tau:'Antitau',ne:'Electron antineutrino',nm:'Muon antineutrino',
+      ntau:'Tau antineutrino',psi:'Dirac antifermion'};
+    return choose('反'+f.name,antiNames[f.id]||tr(f.name).replace('quark','antiquark'));
+  }
   const numbered=(r,index)=>r.latex.replace(r.lhs,r.lhs==='i\\mathcal{M}'?r.lhs+'_{'+index+'}':'\\mathcal A_{\\mathrm{vac},'+index+'}');
   function sumTex(request,count) {
     const vac=!request.states.length;
@@ -105,24 +113,25 @@ ${estimate}
       const opts=fields.flatMap(id=>{
         const f=model.fields[id];
         return (f.antiTex?[false,true]:[false]).map(anti=>({
-          id:(anti?'~':'')+id,text:names(f,anti)+'　'+(anti&&id==='e'?'陽電子':(anti&&id!=='W'?'反':'')+f.name)+(active.has(id)?'':'（無効）')
+          id:(anti?'~':'')+id,text:names(f,anti)+'　'+particleName(f,anti)+(active.has(id)?'':choose('（無効）',' (disabled)'))
         }));
       });
       const fieldOptions=current=>opts.map(o=>option(o.id,o.text,current)).join('');
       const side=flag=>{
-        const sideId=flag?'In':'Out',name=flag?'入射':'出射';
+        const sideId=flag?'In':'Out',name=tr(flag?'入射':'出射');
+        const addLabel=choose(name+'粒子を追加',flag?'Add incoming particle':'Add outgoing particle');
         const rows=parameters.states.map((s,i)=>{
           if(s.incoming!==flag)return '';
           const f=model.fields[s.field],value=(s.anti?'~':'')+s.field;
           return `<div class="genParticle">
             <span class="genIndex">${math('p_{'+(i+1)+'}')}</span>
             <select data-species="${i}" aria-label="${name} p${i+1}">${fieldOptions(value)}</select>
-            ${action('dup:'+i,'','icon-btn','add',`title="${esc(names(f,s.anti))} をもう1本追加" aria-label="p${i+1} と同じ外線を追加"`)}
-            ${action('del:'+i,'','icon-btn danger','close',`title="外線を外す" aria-label="p${i+1} を外す"`)}</div>`;
+            ${action('dup:'+i,'','icon-btn','add',`title="${esc(choose(names(f,s.anti)+' をもう1本追加','Add another '+names(f,s.anti)))}" aria-label="${choose('p'+(i+1)+' と同じ外線を追加','Duplicate leg p'+(i+1))}"`)}
+            ${action('del:'+i,'','icon-btn danger','close',`title="${choose('外線を外す','Remove leg')}" aria-label="${choose('p'+(i+1)+' を外す','Remove p'+(i+1))}"`)}</div>`;
         }).join('');
-        return `<section class="genSide"><h3>${name} <span>${parameters.states.filter(s=>s.incoming===flag).length} 本</span></h3>
-          ${rows}<select class="genAppend" id="genAdd${sideId}" aria-label="${name}粒子を追加"${parameters.states.length>=80?' disabled':''}>
-            <option value="">＋ ${name}粒子を追加</option>${fieldOptions('')}</select></section>`;
+        return `<section class="genSide"><h3>${name} <span>${parameters.states.filter(s=>s.incoming===flag).length}${choose(' 本','')}</span></h3>
+          ${rows}<select class="genAppend" id="genAdd${sideId}" aria-label="${addLabel}"${parameters.states.length>=80?' disabled':''}>
+            <option value="">＋ ${addLabel}</option>${fieldOptions('')}</select></section>`;
       };
       return side(true)+`<div class="genArrow">${icon('right',22)}</div>`+side(false);
     }
@@ -131,15 +140,15 @@ ${estimate}
       $('#genStates').innerHTML=selection(model);
       $('#genReaction').innerHTML=math(L.process(model,states));
       const charge=states.reduce((q,s)=>q+Math.round(model.fields[s.field].charge*3)*(s.anti?-1:1)*(s.incoming?1:-1),0);
-      $('#genCharge').textContent=charge?'入射と出射の電荷が異なります。該当する図は0件です。':!states.length?'外線を加えてください。外線0本で実行すると相互作用のある真空図を探します。':'';
-      $('#genModeText').textContent=explanations[parameters.mode];
+      $('#genCharge').textContent=tr(charge?'入射と出射の電荷が異なります。該当する図は0件です。':!states.length?'外線を加えてください。外線0本で実行すると相互作用のある真空図を探します。':'');
+      $('#genModeText').textContent=tr(explanations[parameters.mode]);
       const empty=input.disabled.length===model.vertices.length;
       const valid=Number.isInteger(parameters.loops)&&parameters.loops>=0&&parameters.loops<=40;
-      $('#genNote').textContent=!valid?'ループ数は0〜40の整数にしてください。':empty?'相互作用を1項以上選んでください。':
-        states.length>=80?'外線は最大80本です。':'';
+      $('#genNote').textContent=tr(!valid?'ループ数は0〜40の整数にしてください。':empty?'相互作用を1項以上選んでください。':
+        states.length>=80?'外線は最大80本です。':'');
       $('#genRun').disabled=empty||!valid;
-      $('#genCountTerms').textContent=`有効な相互作用　${model.vertices.length-input.disabled.length} / ${model.vertices.length} 項`;
-      $('#genRun').innerHTML=icon(parameters.limit?'layers':'function',17)+(parameters.limit?'振幅を列挙':'件数を計算');
+      $('#genCountTerms').textContent=`${choose('有効な相互作用','Active interactions')}　${model.vertices.length-input.disabled.length} / ${model.vertices.length}${choose(' 項','')}`;
+      $('#genRun').innerHTML=icon(parameters.limit?'layers':'function',17)+tr(parameters.limit?'振幅を列挙':'件数を計算');
     }
     function form() {
       const model=baseModel();
@@ -148,11 +157,11 @@ ${estimate}
       const terms=model.vertices.map((v,i)=>`<label class="genTerm">
         <input type="checkbox" data-vertex="${i}"${input.disabled.includes(v.id)?'':' checked'}>${esc(v.label)}</label>`).join('');
       dialog('外線から振幅を列挙',`
-        <div class="genPresets"><b>すぐ試す</b>${shortcuts.map(([name],i)=>action('quick:'+i,name,'genPreset')).join('')}</div>
+        <div class="genPresets"><b>${choose('すぐ試す','Try a preset')}</b>${shortcuts.map(([name],i)=>action('quick:'+i,name,'genPreset')).join('')}</div>
         <div class="genParams">
-          <label>理論モデル<select id="genModel">${all.map(m=>option(m.id,m.name,input.modelId)).join('')}</select></label>
-          <label>ループ数<input id="genLoops" type="number" min="0" max="40" step="1" inputmode="numeric" value="${parameters.loops}"></label>
-          <label>図の範囲<select id="genMode">${Object.entries(modeNames).map(([id,n])=>option(id,n,parameters.mode)).join('')}</select></label>
+          <label>${tr('理論モデル')}<select id="genModel">${all.map(m=>option(m.id,FDLocale.modelLabel(m),input.modelId)).join('')}</select></label>
+          <label>${choose('ループ数','Loops')}<input id="genLoops" type="number" min="0" max="40" step="1" inputmode="numeric" value="${parameters.loops}"></label>
+          <label>${choose('図の範囲','Diagrams')}<select id="genMode">${Object.entries(modeNames).map(([id,n])=>option(id,n,parameters.mode)).join('')}</select></label>
         </div>
         <p id="genModeText"></p>
         <div class="genToolbar"><div id="genReaction"></div><div>${action('current','現在の図から','link','branch')}${action('clear','外線をクリア','link')}</div></div>
@@ -163,10 +172,10 @@ ${estimate}
           ${input.modelId==='custom'?`<pre>${esc(input.text)}</pre>`:''}<div class="genTermGrid">${terms}</div>
         </details>
         <div class="genConditions">
-          <label><input type="checkbox" id="genNoSelf"${parameters.noSelf?' checked':''}> 同じ頂点に戻る内部線を除く</label>
-          <select id="genLimit" aria-label="一覧の表示上限">${[[500,'最大500件と総数'],[2000,'最大2,000件と総数'],[0,'総数のみ']].map(([i,t])=>option(i,t,parameters.limit)).join('')}</select>
+          <label><input type="checkbox" id="genNoSelf"${parameters.noSelf?' checked':''}> ${choose('同じ頂点に戻る内部線を除く','Exclude lines that return to the same vertex')}</label>
+          <select id="genLimit" aria-label="${choose('一覧の表示上限','List limit')}">${[[500,'最大500件と総数'],[2000,'最大2,000件と総数'],[0,'総数のみ']].map(([i,t])=>option(i,t,parameters.limit)).join('')}</select>
         </div>
-        <p class="genHint">外線番号を固定し、同じ接続の図は1件にまとめます。現在の頂点で組める図が対象です。対称性で消える図も数え、ゴーストや反項は補いません。</p>`,
+        <p class="genHint">${choose('外線番号を固定し、同じ接続の図は1件にまとめます。現在の頂点で組める図が対象です。対称性で消える図も数え、ゴーストや反項は補いません。','External labels stay fixed. Diagrams with the same connections count once. The search uses the enabled vertices and counts diagrams that vanish by symmetry. It adds no ghosts or counterterms.')}</p>`,
         `<span id="genNote" role="status"></span>${last?action('previous','前回の一覧','link','back'):''}<button id="genRun" class="btn primary" data-gen="run"></button>`);
       refreshStates();
     }
@@ -201,14 +210,14 @@ ${estimate}
       const limit=maxV>=81?0:q.limit;
       dialog('振幅を列挙中',`<div class="genWaiting"><div class="genSpinner"></div>
         <div class="genProc">${math(L.process(model,q.states))}</div>
-        <b>${esc(model.name)} · ${labelLoops(q.loops)}</b>
-        <p id="genProgress" role="status">重複する図を調べています…</p>
-        <p>大きな条件では集計に時間がかかります。途中で止めても編集中の図は変わりません。</p></div>`,
+        <b>${esc(tr(model.name))} · ${labelLoops(q.loops)}</b>
+        <p id="genProgress" role="status">${choose('重複する図を調べています…','Checking for duplicate diagrams…')}</p>
+        <p>${choose('大きな条件では集計に時間がかかります。途中で止めても編集中の図は変わりません。','Large searches may take time. Canceling keeps the current diagram intact.')}</p></div>`,
         action('settings','中止して条件に戻る'));
       const job=epoch;
       function fail(message) {
         if(job!==epoch)return;
-        form();$('#genNote').textContent=message||'列挙を完了できませんでした。';
+        form();$('#genNote').textContent=tr(message||'列挙を完了できませんでした。');
       }
       try {
         worker=FDGenerate.makeWorker();
@@ -217,8 +226,8 @@ ${estimate}
           if(data.error){fail(data.error);return;}
           if(data.progress) {
             const p=data.progress;
-            $('#genProgress').textContent=p.count>0n?`集計中　${digit(p.count)} 件以上を確認（総数は未確定）`:
-              `接続を確認中　${digit(p.checked)} 種類の構造を検査（総数は未確定）`;
+            $('#genProgress').textContent=p.count>0n?choose(`集計中　${digit(p.count)} 件以上を確認（総数は未確定）`,`Counting… At least ${digit(p.count)} diagrams found so far.`):
+              choose(`接続を確認中　${digit(p.checked)} 種類の構造を検査（総数は未確定）`,`Checking connections… Topologies examined so far: ${digit(p.checked)}.`);
             return;
           }
           const {result}=data;
@@ -234,7 +243,7 @@ ${estimate}
       const model=G.resolve(last.base),spec=last.samples[i];
       const graph=L.diagram(model,last.query,spec,{layout});
       const result=FDEngine.calculate(model,graph,{uv:layout});
-      if(result.errors.length)throw Error(result.errors.join(' '));
+      if(result.errors.length)throw Error(result.errors.map(tr).join(' '));
       return {model,graph,result};
     }
     function perDiagram(i) {
@@ -246,22 +255,22 @@ ${estimate}
         const svg=FDArt.svg(model,graph,{large:1.55});
         const blocks=result.uv?.blocks;
         const uv=blocks?.length?blocks.map(b=>{
-          const suffix=!b.zero&&b.symmetryDrop?'（対称性 −'+b.symmetryDrop+'）':'';
-          return FDPanels.shortUV(b)+suffix+(b.cancel?' · 和で相殺':b.sumDrop?' · 和でさらに −'+b.sumDrop:'');
+          const suffix=!b.zero&&b.symmetryDrop?choose('（対称性 −'+b.symmetryDrop+'）',' (symmetry −'+b.symmetryDrop+')'):'';
+          return FDPanels.shortUV(b)+suffix+(b.cancel?choose(' · 和で相殺',' · cancels in sum'):b.sumDrop?choose(' · 和でさらに −',' · further reduction in sum −')+b.sumDrop:'');
         }).join(' / '):'';
         const tex=numbered(result,i+1);
         return `<article class="genCard${last.selected===i?' genActive':''}" data-index="${i}">
-          <button class="genPreview" data-gen="open:${i}" title="この図をキャンバスで編集" aria-label="図 ${i+1} を開く">${svg}</button>
+          <button class="genPreview" data-gen="open:${i}" title="${choose('この図をキャンバスで編集','Edit this diagram on the canvas')}" aria-label="${choose('図 '+(i+1)+' を開く','Open diagram '+(i+1))}">${svg}</button>
           <div class="genContribution">
             <div class="genName">${rank}<strong title="${esc(caption)}">${esc(caption)}</strong><small>${factor}</small>
-              ${uv?action('uv:'+i,'UV　'+uv,'genUV','','title="この図の発散次数を開く"'):''}</div>
+              ${uv?action('uv:'+i,'UV　'+uv,'genUV','',`title="${choose('この図の発散次数を開く','View UV degree for this diagram')}"`):''}</div>
             <div tabindex="0" class="genEquation">${math(tex,true)}</div>
             ${action('expand','式をすべて表示','genExpand','down','hidden aria-expanded="false"')}
             <div class="genRowButtons">${action('copy:'+i,'LaTeX','link','copy')}${action('tikz:'+i,'TikZ','link','copy')}
               ${action('open:'+i,'図を開く','btn','right')}</div>
           </div></article>`;
       }catch(e) {
-        return `<article class="genCard">${rank}<div>${esc(e.message)} ${action('open:'+i,'図を開く','link')}</div></article>`;
+        return `<article class="genCard">${rank}<div>${esc(tr(e.message))} ${action('open:'+i,'図を開く','link')}</div></article>`;
       }
     }
     const full=()=>BigInt(last.samples.length)===last.count;
@@ -271,31 +280,32 @@ ${estimate}
       const pages=Math.ceil(samples.length/pageSize),amount=digit(count);
       const proc=math(L.process(m,q.states)),exact=full();
       const metric=base.metric===1?'Mostly minus':'Mostly plus';
-      const modelName=esc(m.name)+(base.disabled.length?'（'+m.vertices.length+' 項）':'');
-      const scope=modeNames[q.mode]+(q.noSelf?' · 自己ループなし':'');
-      const label=exact?'全件':'先頭 '+digit(samples.length)+' 件';
+      const modelName=esc(tr(m.name))+(base.disabled.length?choose('（'+m.vertices.length+' 項）',' ('+m.vertices.length+' active)'):'');
+      const scope=tr(modeNames[q.mode])+(q.noSelf?choose(' · 自己ループなし',' · no self-loops'):'');
+      const label=choose(exact?'全件の式':'先頭 '+digit(samples.length)+' 件の式',
+        exact?'All LaTeX':'LaTeX (first '+digit(samples.length)+')');
       const message=count===0n?'この条件でつながる図はありません。外線の向き・反粒子・有効な相互作用を確認してください。':
         last.large?'80頂点を超える可能性があるため、正確な総数のみ表示します。':
         !samples.length?'「総数のみ」で集計しました。':!exact?
-        `一覧と書き出しは先頭 ${digit(samples.length)} 件です。総数には表示していない図も含みます。`:'';
+        choose(`一覧と書き出しは先頭 ${digit(samples.length)} 件です。総数には表示していない図も含みます。`,`Only the first ${digit(samples.length)} diagrams are shown and exported. The total includes all diagrams.`):'';
       const info=`<div class="genOverview">
-        <div class="genTotal"><b id="genTotal" data-count="${count}">${amount}</b><span>件の寄与</span></div>
+        <div class="genTotal"><b id="genTotal" data-count="${count}">${amount}</b><span>${choose('件の寄与',count===1n?'contribution':'contributions')}</span></div>
         <div class="genContext"><div class="genProc">${proc}</div><div>${modelName} · ${labelLoops(q.loops)} · ${scope}</div></div>
-        ${action('metric',metric,'genSign','switch','title="計量を切り替える"')}
+        ${action('metric',metric,'genSign','switch',`title="${choose('計量を切り替える','Switch metric')}"`)}
       </div>`;
-      const text=`<div class="genResultNote">${message?`<b>${esc(message)}</b> `:''}${count>0?'外線番号を固定した図の数です。和を取ると消える図も含みます。':''}
+      const text=`<div class="genResultNote">${message?`<b>${esc(tr(message))}</b> `:''}${count>0?tr('外線番号を固定した図の数です。和を取ると消える図も含みます。'):''}
         ${count&&!last.large&&!samples.length?action('show','一覧を作る','link'):''}
         ${samples.length&&samples.length<2000&&!exact?action('more','表示上限を2,000件に変更','link'):''}</div>`;
       const nav=pages>1?`<div class="genNav">
         ${action('page:'+(page-1),'前','btn','back',page?'':'disabled')}
-        <label><input type="number" min="1" max="${pages}" id="genPage" value="${page+1}" aria-label="ページ番号"> / ${pages}</label>
+        <label><input type="number" min="1" max="${pages}" id="genPage" value="${page+1}" aria-label="${choose('ページ番号','Page number')}"> / ${pages}</label>
         ${action('page:'+(page+1),'次','btn','right',page+1>=pages?'disabled':'')}
       </div>`:'';
-      const tools=samples.length?`<div class="genBatch">${action('latex',label+'の式','btn','code')}${action('file','図付き TeX を保存','btn','download')}</div>`:'';
-      const head=samples.length?`<div class="genPager"><b>${digit(a+1)}–${digit(b)} 件を表示</b>${nav}</div>`:'';
+      const tools=samples.length?`<div class="genBatch">${action('latex',label,'btn','code')}${action('file','図付き TeX を保存','btn','download')}</div>`:'';
+      const head=samples.length?`<div class="genPager"><b>${choose(`${digit(a+1)}–${digit(b)} 件を表示`,`Showing ${digit(a+1)}–${digit(b)}`)}</b>${nav}</div>`:'';
       dialog('振幅の一覧',info+text+head+'<div class="genList">'+
         samples.slice(a,b).map((s,j)=>perDiagram(a+j)).join('')+'</div>'+
-        `<p class="genHint">${explanations[q.mode]} 有効な頂点の範囲での列挙です。ゴースト、反項、未収録の頂点は含みません。ループは積分前の式です。</p>`,
+        `<p class="genHint">${tr(explanations[q.mode])} ${choose('有効な頂点の範囲での列挙です。ゴースト、反項、未収録の頂点は含みません。ループは積分前の式です。','Only enabled vertices are used. Ghosts, counterterms and unlisted vertices are excluded. Loop integrals are unevaluated.')}</p>`,
         action('settings','条件を変更','btn','back')+tools);
       for(const area of modal.querySelectorAll('.genEquation')) {
         if(area.scrollHeight>area.clientHeight+2) {
@@ -304,7 +314,7 @@ ${estimate}
       }
     }
     function showSource(tex,title) {
-      dialog(title,'<textarea id="genSource" aria-label="LaTeX ソース" spellcheck="false" readonly></textarea><div id="genMessage" role="status"></div>',
+      dialog(title,`<textarea id="genSource" aria-label="${choose('LaTeX ソース','LaTeX source')}" spellcheck="false" readonly></textarea><div id="genMessage" role="status"></div>`,
         action('list','一覧に戻る','btn','back')+action('save','TeX を保存','btn','download')+action('copyAll','コピー','btn primary','copy'));
       $('#genSource').value=tex;
     }
@@ -320,9 +330,9 @@ ${estimate}
       }
       if(!ok) {
         if(!$('#genSource'))showSource(value,'ソースをコピー');
-        $('#genSource').select();$('#genMessage').textContent='選択した文字を手動でコピーしてください。';return;
+        $('#genSource').select();$('#genMessage').textContent=tr('選択した文字を手動でコピーしてください。');return;
       }
-      b.textContent='コピー済み';setTimeout(()=>{if(b.isConnected)b.innerHTML=label;},1300);
+      b.textContent=tr('コピー済み');setTimeout(()=>{if(b.isConnected)b.innerHTML=label;},1300);
     }
     async function batch(withFigures) {
       const {samples,query:q,base,large}=last;
@@ -330,11 +340,11 @@ ${estimate}
       dialog(withFigures?'図付き TeX を作成中':'LaTeX をまとめています',
         '<div class="genWaiting"><div class="genSpinner"></div><div id="genProgress" role="status"></div></div>',action('list','一覧に戻る','btn','back'));
       const task=epoch,model=G.resolve(base);
-      const comment='% Feynman Studio 1.2 | '+model.id+' | L='+q.loops+' | '+q.mode+
+      const comment='% Feynman Studio 1.3 | '+model.id+' | L='+q.loops+' | '+q.mode+
         (q.noSelf?' | no self-loops':'')+' | '+(base.metric===1?'(+---)':'(-+++)')+
         '\n% '+samples.length+' of '+last.count+(full()?' diagrams':' diagrams (partial list only)')+'\n';
       const intro=full()?'\\[\n'+sumTex(q,last.count)+'\n\\]\n':'';
-      const report=T`\noindent\textsf{Feynman Studio 1.2}\quad
+      const report=T`\noindent\textsf{Feynman Studio 1.3}\quad
 \textsf{${model.id.toUpperCase()} ~~~ $L=${q.loops}$ ~~~ ${q.mode}${q.noSelf?' (no self-loops)':''} ~~~ ${base.metric===1?'Mostly minus':'Mostly plus'}}
 \hfill\textsf{${samples.length} / ${last.count} diagrams${full()?'':' (partial)'}}\par\smallskip\hrule
 `;
@@ -343,7 +353,7 @@ ${estimate}
         let refresh=0;
         for(let i=0;i<samples.length;i++) {
           if(performance.now()>=refresh) {
-            $('#genProgress').textContent=digit(i+1)+' / '+digit(samples.length)+' 件';
+            $('#genProgress').textContent=digit(i+1)+' / '+digit(samples.length)+choose(' 件',' diagrams');
             await new Promise(r=>setTimeout(r,0));
             if(epoch!==task)return;
             refresh=performance.now()+32;
@@ -356,9 +366,9 @@ ${estimate}
           output.push('\\end{document}\n');
           download(output.join(''),'.tex','application/x-tex','Feynman-Studio-'+model.id+'-L'+q.loops+'-'+samples.length);
           results();
-        } else showSource(output.join(''),(full()?'全件':'先頭 '+digit(samples.length)+' 件')+'の LaTeX');
+        } else showSource(output.join(''),choose((full()?'全件':'先頭 '+digit(samples.length)+' 件')+'の LaTeX',full()?'LaTeX for all diagrams':'LaTeX for the first '+digit(samples.length)+' diagrams'));
       }catch(e){
-        dialog('書き出しを中止しました',`<p>${esc(e.message)}</p>`,action('list','一覧に戻る','btn','back'));
+        dialog('書き出しを中止しました',`<p>${esc(tr(e.message))}</p>`,action('list','一覧に戻る','btn','back'));
       }
     }
     modal.addEventListener('click',e=>{
@@ -388,7 +398,7 @@ ${estimate}
         case 'expand':{
           const area=b.previousElementSibling,open=area.classList.toggle('unfold');
           b.setAttribute('aria-expanded',String(open));
-          b.innerHTML=icon(open?'up':'down',16)+(open?'式を折りたたむ':'式をすべて表示');
+          b.innerHTML=icon(open?'up':'down',16)+tr(open?'式を折りたたむ':'式をすべて表示');
           if(!open)b.closest('.genCard').scrollIntoView({block:'nearest'});
           break;
         }

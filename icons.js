@@ -1,6 +1,7 @@
 (()=>{
   'use strict';
   const paths={
+    globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
     pen:'<path d="m14 5 5 5M4 15 16.8 2.2a2.8 2.8 0 0 1 4 4L8 19l-5 1z"/>',
     save:'<path d="M20 20H4V4h13l3 3zM8 4v5h8V4M8 20v-7h8v7"/>',
     saved:'<path d="M20.5 11a8.5 8.5 0 1 1-5-6.8M8 11.5l3.5 3.5 9-10"/>',
