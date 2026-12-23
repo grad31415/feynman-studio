@@ -68,11 +68,11 @@
     const power=raw-fixed;
     let degree=power,combined=null,zero=false,cancel=false;
     const rules=[],sums=[],notes=[];
-    const lower=(by,reason)=>{
-      if (by>0) {rules.push({from:degree,to:degree-by,reason});degree-=by;}
+    const lower=(by,label,reason)=>{
+      if (by>0) {rules.push({from:degree,to:degree-by,label,reason});degree-=by;}
     };
-    const sumRule=(to,reason)=>{
-      if (to<degree) {combined=to;sums.push({from:degree,to,reason});}
+    const sumRule=(to,label,reason)=>{
+      if (to<degree) {combined=to;sums.push({from:degree,to,label,reason});}
     };
     const num=id=>external.filter(x=>x===id).length;
     const photons=num('A'),gluons=num('G'),gravitons=num('grav');
@@ -89,12 +89,12 @@
       notes.push('色のトレース tr(Tᵃ) = 0 により、この閉じたクォーク線の寄与はゼロです。');
     }
     if (ring&&photons+gluons===2&&external.length===2&&(photons===2||gluons===2)) {
-      lower(2,'保存ベクトル電流の2点関数です。Ward 恒等式から横波のテンソル (q²g − q ⊗ q) が必要で、局所項に外部運動量が2個現れます。');
+      lower(2,'Ward 恒等式','保存ベクトル電流の2点関数には横波のテンソル (q²g − q ⊗ q) が必要です。局所項に外部運動量が2個現れます。');
     }
     // In a symmetric regulator the leading homogeneous term of odd degree
     // integrates to zero under simultaneous reversal of all hard momenta.
     if (degree>0&&degree%2===1) {
-      lower(1,external.length===2&&external.every(id=>model.fields[id].kind==='fermion')?
+      lower(1,'積分の反転対称性',external.length===2&&external.every(id=>model.fields[id].kind==='fermion')?
         'ループ運動量を一斉に反転すると、最高次の分子が奇関数になります。自己エネルギーには外部運動量または質量が残ります。':
         'ループ運動量の一斉反転に対し最高次の項が奇関数になるため、対称な積分で消えます。');
     }
@@ -107,11 +107,11 @@
     }
     if (!cancel&&!zero) {
       if (photons>0&&(neutralRing&&!gravity||em&&photons===external.length)) {
-        sumRule(power-photons,'光子の挿入順序をすべて含むゲージ不変な和では、各光子は局所項に少なくとも1個の外部運動量を要求します。Ward 恒等式と奇関数の条件は重複して引きません。');
+        sumRule(power-photons,'Ward 恒等式','光子の挿入順序をすべて含むゲージ不変な和では、各光子は局所項に少なくとも1個の外部運動量を要求します。奇関数の条件と重複する分は引きません。');
       } else if (pureYM&&gluons===2&&external.length===2) {
-        sumRule(power-2,'グルーオン自己エネルギーはゴーストなどを含む完全な和で横波になります。Slavnov–Taylor 恒等式により質量項は禁止されます。');
+        sumRule(power-2,'Slavnov–Taylor 恒等式','グルーオン自己エネルギーはゴーストなどを含む完全な和で横波になります。質量項は禁止されます。');
       } else if (ring&&gluons===2&&num('h')>0&&gluons+num('h')===external.length) {
-        sumRule(power-2,'クォークループの全順序を足した色一重項の振幅では、2つのグルーオンに対する横波条件が外部運動量を2個要求します。');
+        sumRule(power-2,'グルーオンの横波条件','クォークループの全順序を足した色一重項の振幅では、2つのグルーオンに対する横波条件が外部運動量を2個要求します。');
       }
     }
     if (longitudinal) notes.push(`ユニタリーゲージの W・Z ${longitudinal} 本は縦成分が高運動量で定数のため、1本につき +2 を含めました。完全な電弱振幅での相殺は未判定です。`);
@@ -125,14 +125,15 @@
       }
     }
     return {loops,edges:edges.map(e=>e.id),nodes:[...ids],external,gravitons,bosons,fermions,longitudinal,
-      detail,derivatives,fixed,raw,power,degree,combined,zero,cancel,rules,sums,notes};
+      detail,derivatives,fixed,raw,power,degree,combined,zero,cancel,rules,sums,notes,
+      symmetryDrop:power-degree,sumDrop:combined===null?0:degree-combined};
   }
 
   // Every proper connected 1PI edge subset survives removing at least one
   // omitted edge and splitting at bridges. Memoization avoids duplicate counts.
   function analyze(model,graph) {
     const {blocks,bridges}=split(graph.edges);
-    const result={blocks:[],bridges:bridges.map(e=>e.id),partial:false};
+    const result={blocks:[],bridges:bridges.map(e=>e.id),partial:false,vacuum:!G.available(graph).length};
     let todo=1800,budget=250;
     for (const edges of blocks) {
       const block=count(model,graph,edges);
@@ -154,6 +155,15 @@
         }
       }
       block.subgraphs.sort((a,b)=>b.degree-a.degree||b.loops-a.loops);
+      // Independent scalar bubbles sharing a non-derivative articulation
+      // vertex have separate radial integrals. Never infer log^L from L alone.
+      const parts=block.subgraphs.filter(s=>s.loops===1);
+      if (!result.partial&&block.degree===0&&parts.length===block.loops&&
+          parts.every(s=>s.degree===0&&!s.zero&&!s.derivatives)&&
+          parts.reduce((k,s)=>k+s.edges.length,0)===edges.length&&
+          new Set(parts.flatMap(s=>s.edges)).size===edges.length&&
+          edges.every(e=>model.fields[G.leg(model,graph,e.a).field].kind==='scalar'))
+        block.logPower=block.loops;
     }
     return result;
   }

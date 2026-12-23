@@ -4,25 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="ファインマン図を手で組み立て、図と散乱振幅の対応やUV発散次数を確認できる日本語エディタ。100件の作例とLaTeX・TikZ出力に対応。">
+  <meta name="description" content="ファインマン図を組み立てる日本語エディタ。外線・ループ数・理論からの振幅の列挙、UV発散次数、100件の作例、LaTeX・TikZ出力に対応。">
   <meta name="theme-color" content="#2855ed">
   <title>Feynman Studio</title>
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=1.2">
   <script defer src="vendor/katex/katex.min.js"></script>
   <script defer src="models.js"></script>
   <script defer src="scalar.js"></script>
   <script defer src="physics.js"></script>
   <script defer src="graph.js"></script>
   <script defer src="examples.js"></script>
-  <script defer src="uv.js"></script>
-  <script defer src="engine.js"></script>
+  <script defer src="uv.js?v=1.2"></script>
+  <script defer src="engine.js?v=1.2"></script>
   <script defer src="export.js"></script>
   <script defer src="art.js"></script>
   <script defer src="icons.js"></script>
-  <script defer src="panels.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="panels.js?v=1.2"></script>
+  <script defer src="enumerate.js?v=1.2"></script>
+  <script defer src="layout.js?v=1.2"></script>
+  <script defer src="search.js?v=1.2"></script>
+  <script defer src="app.js?v=1.2"></script>
 </head>
 <body>
 <header>
@@ -84,6 +87,7 @@
           <button class="icon-btn danger" title="キャンバスを空にする" data-action="clear"><i data-icon="trash" data-size="18"></i></button>
         </div>
         <div class="tools">
+          <button class="dock btn genLaunch" data-action="enumerate" aria-label="振幅を列挙" title="理論・外線・ループ数から振幅を列挙"><i data-icon="layers" data-size="18"></i><span><span class="genLong">振幅を</span>列挙</span></button>
           <button class="dock btn" data-action="examples" title="作例を開く"><i data-icon="grid" data-size="17"></i><span>作例</span><i data-icon="down" data-size="14"></i></button>
           <button class="dock icon-btn" data-action="settings" title="表示設定"><i data-icon="settings" data-size="19"></i></button>
         </div>

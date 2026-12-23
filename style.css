@@ -191,7 +191,7 @@ textarea{font:14px/1.7 Consolas,monospace;resize:vertical;min-height:95px}
 .tabline button.on{color:var(--blue);background:white;box-shadow:var(--shadow)}
 details{border-top:1px solid var(--line);padding:11px 0;font-size:13px}
 summary{cursor:pointer;font-weight:600;color:#344860;display:list-item}
-summary span{color:#72829a;font-size:12px;font-weight:500;margin-left:8px}
+summary>span:not(.katex){color:#72829a;font-size:12px;font-weight:500;margin-left:8px}
 .ruleRow{display:flex;align-items:center;gap:14px;min-height:52px;cursor:pointer;overflow:auto}
 .ruleRow+.ruleRow{border-top:1px solid #edf1f6}
 .ruleRow .id{width:102px;flex:none}
@@ -313,25 +313,34 @@ kbd{border:1px solid #dbe2ec;border-radius:5px;background:white;color:#53647d;pa
 #status .uvLink{font-weight:600;color:#164ecf;font-size:12px;padding:3px 7px;border-radius:5px;background:#f0f5ff}
 #status .uvLink:hover{background:#e3edff}
 #result.uv{display:block;padding:0;font-size:13px;line-height:1.7;color:#465b78}
-.uvTitle,.uvCalc,.uvEdges,.examplesLinks{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
-.uvTitle{background:#f6f9ff;padding:7px 20px;color:#213859}
-.uvTitle span{margin-left:auto;font-size:12px;color:#546985}
-.uvTitle .degree{font-size:17px;color:#174fcf}
-.uvBody>.uvRule:first-child{margin-top:0;margin-bottom:7px}.uvTitle .subCount{color:#47688e}
-.uvTitle .sumTag{font-weight:600;color:#13755b}
+.uvCalc,.uvEdges,.examplesLinks,.uvLabel,.uvDelta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+.uvKey{font-size:12px;color:#536480;padding:6px 20px}
+.uvHead{display:grid;grid-template-columns:minmax(0,1fr);border-block:1px solid #e2ebf9}
+.uvHead.hasSum{grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr))}
+.uvBand{min-width:0;background:#f5f8ff;color:#1649bd;padding:9px 20px 10px}
+.uvBand.uvWhen{background:#eff9f6;color:#087157}
+.uvLabel{font-size:12px;font-weight:550;letter-spacing:.02em}
+.uvLabel span{font-weight:400;color:#415774}
+.uvEstimate{font-size:17px;line-height:1.5;margin:4px 0;overflow-x:auto}
+.uvEstimate .katex{font-size:1.13em}
+.uvDelta{font-size:12px;gap:2px 10px}
+.uvDelta b{font-weight:600}
+.uvDelta span{color:#3f566f}
+.uvBody .uvAlert{padding-left:10px;border-left:3px solid #e4a550;color:#87501b}
+.uvBody>.uvRule:first-child{margin-top:0;margin-bottom:7px}
 .uvBody,.uvTree,.uvHelp,.lesson,.tensorDefs{padding:12px 20px;font-size:13px;line-height:1.8;color:#415974}
 .uvBlock{border-bottom:1px solid var(--line)}
 .uvBlock h4{margin:0;padding:6px 20px}
 .uvBody p,.uvHelp p,.uvTree p,.tensorDefs p{margin:4px 0}
 .uvEdges{gap:2px 8px;font-size:12px}
 .uvRule b{color:#174fcf;margin-right:4px}
-.uvSum{border-left:3px solid #69b59a;background:#f2faf7;padding:8px 12px;margin:5px 0}
-.uvSum b{color:#13755b}
 .uvHelp{background:#fafbfd;font-size:12px}
 .uvCalc{color:#253e61;margin-bottom:4px}
 .uvCalc span{font-size:12px;color:#65758d}
 .uvBlock .uvSub{margin:2px 20px 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .uvSub summary{display:list-item;padding:7px 10px;font-size:12px;cursor:pointer}
+.uvSub summary>.katex{font-weight:400}
+.uvBlock .uvSub{padding-block:2px}
 .uvSub:hover{border-color:#adc4f6}
 .uvSub .uvBody{padding:5px 10px 10px}
 .uvTree{padding-top:18px}
@@ -375,8 +384,8 @@ kbd{border:1px solid #dbe2ec;border-radius:5px;background:white;color:#53647d;pa
   .dialoggrid .example{padding:8px;font-size:12px}
   .thumbnail{height:69px;padding:5px}
   .example small{font-size:10px}.example .katex{font-size:1.04em}
-  .uvTitle,.uvBody,.uvTree,.uvHelp,.lesson,.tensorDefs{padding:8px 13px;font-size:12px}
-  .uvTitle span{margin-left:0}.uvCalc{overflow:auto}
+  .uvBand,.uvBody,.uvTree,.uvHelp,.lesson,.tensorDefs{padding:8px 13px;font-size:12px}
+  .uvKey{padding:5px 13px;font-size:11px}.uvCalc{overflow:auto}
   .uvBlock .uvSub{margin:2px 12px 7px}
   .uvBlock h4{padding-left:12px}
   #mobileSign{width:40px;font-size:11px}
@@ -395,3 +404,137 @@ kbd{border:1px solid #dbe2ec;border-radius:5px;background:white;color:#53647d;pa
   #tabs{gap:6px}#tabs button{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* External-state search and generated amplitudes */
+.genLaunch{color:#174fcf;border-color:#c6d8ff}
+dialog.wide:has(#genBody){width:min(930px,95vw)}
+dialog:has(#genBody) .dbody{padding:18px 24px;min-height:0}
+dialog:has(#genBody) .dfoot{flex-wrap:wrap;gap:8px}
+#genBody{font-size:13px;line-height:1.65;color:#263957}
+.genPresets,.genToolbar,.genToolbar>div,.genConditions,.genAll,.genBatch,.genRowButtons,.genName,.genNav,.genPager,.genTotal,.genOverview,.genTerm{display:flex;align-items:center;gap:9px}
+.genPresets,.genConditions,.genToolbar,.genName,.genBatch{flex-wrap:wrap}
+.genPresets{gap:7px;margin-bottom:17px}
+.genPresets b{font-size:12px;margin-right:4px;color:#637490}
+.genPreset,.genSign{padding:4px 11px;font-size:12px;border:1px solid #d6e1f6;border-radius:20px;color:#31589d;background:#f8faff}
+.genPreset:hover,.genSign:hover{background:#eef4ff;border-color:#90acef;color:#184cce}
+.genParams{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,.55fr) minmax(0,1fr);gap:14px}
+.genParams label{display:grid;gap:5px;font-size:12px;color:#50637f;font-weight:600}
+.genParams input,.genParams select{color:#182945;font-size:14px;min-height:39px;padding:7px 11px;font-weight:500}
+#genModeText{margin:7px 0 14px;color:#556984;font-size:12px}
+.genToolbar,.genConditions,.genPager{justify-content:space-between}
+.genToolbar{margin-bottom:10px;min-width:0}
+.genToolbar>div{gap:14px}
+#genReaction,.genProc{min-width:0;max-width:100%;display:block;color:#173e88;font-size:16px;overflow-x:auto;padding:2px 1px}
+.genProc{font-size:15px;color:#173a75}
+#genStates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}
+.genSide{background:#f6f8fc;border:1px solid #e4eaf4;border-radius:13px;min-width:0;padding:12px 14px}
+.genSide h3{display:flex;align-items:center;gap:9px;font-size:13px}
+.genSide h3 span{font-size:12px;color:#627691;font-weight:500}
+.genParticle{display:grid;grid-template-columns:28px minmax(0,1fr) 32px 32px;align-items:center;gap:5px;margin:7px 0}
+.genIndex{font-size:14px;color:#315181;text-align:center}
+.genArrow{align-self:center;color:#84a0cc}
+.genParticle select,.genAppend,.genConditions select{padding:6px 9px;min-height:36px;font-size:13px;width:100%}
+.genParticle .icon-btn{width:32px;height:32px;color:#546b8d}
+.genParticle .icon-btn.danger:hover{color:#c03643}
+.genAppend{color:#164ecf;background:#fff;border-color:#c5d4f4;border-style:dashed;font-weight:550;margin-top:4px}
+.genAppend option{color:#182945;font-weight:400}
+#genTerms{padding:12px 0 10px;margin-top:12px;border-top:0}
+#genCountTerms{margin:0;color:#2c4666;font-size:13px;font-weight:600}
+.genTermGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(162px,100%),1fr));gap:4px 12px;margin-top:6px}
+.genTerm{padding:4px;cursor:pointer;overflow-wrap:anywhere}
+.genAll{margin:8px 0;gap:15px}
+#genTerms pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.genConditions{border-top:1px solid var(--line);padding:12px 0}
+.genConditions label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.genConditions select{width:auto}
+#genBody .genHint{font-size:12px;color:#60738e;margin:0}
+#genNote,#genCharge,#genMessage{color:#a14712;font-size:12px}
+#genCharge:not(:empty){margin-top:7px}
+#genNote,.dfoot .genBatch{margin-right:auto}
+.dfoot .genBatch{margin:0 0 0 auto}
+.genWaiting{text-align:center;display:grid;gap:12px;justify-items:center;padding:28px 0}
+.genSpinner{width:32px;height:32px;border:3px solid #e3ebfd;border-top-color:#285bea;border-radius:50%;animation:genSpin .95s infinite linear}
+@keyframes genSpin{to{transform:rotate(360deg)}}
+.genOverview{border-radius:12px;border:1px solid #dbe6f8;background:#f4f8ff;padding:13px 18px;gap:18px;flex-wrap:wrap}
+.genTotal{align-items:baseline;gap:6px;color:#194dc6;max-width:100%;flex-wrap:wrap}
+.genTotal b{font-size:26px;line-height:1.28;letter-spacing:-.035em;overflow-wrap:anywhere}
+.genContext{font-size:12px;color:#445c7a;flex:1;min-width:min(240px,100%)}
+.genSign{background:#fff}
+.genResultNote{margin:9px 0;color:#546883;font-size:12px;line-height:1.7}
+.genResultNote b{color:#92560b}
+.genPager{margin:7px 0 10px;min-height:28px}
+.genPager b{color:#465f7a;font-size:12px}
+.genNav .btn,.genRowButtons .btn{font-size:12px;padding:3px 10px;gap:5px;height:31px}
+.genNav{gap:9px}
+.genNav input{border-radius:6px;width:65px;text-align:center;padding:3px 5px;font-variant-numeric:tabular-nums}
+.genList{display:grid;gap:11px;margin:0 0 11px}
+.genCard{display:grid;grid-template-columns:minmax(145px,24%) minmax(0,1fr);border:1px solid #dfe6f0;border-radius:12px;overflow:hidden;min-width:0;background:white;box-shadow:var(--shadow)}
+.genCard.genActive{border-color:#8ca9f3;box-shadow:0 0 0 1px #c8d9fe}
+.genPreview{width:100%;min-width:0;border-right:1px solid var(--line);background-color:#f9fbff;padding:9px}
+.genPreview:hover{background:#eef4ff}
+.genPreview svg{display:block;width:100%;height:135px;max-width:100%;object-fit:contain}
+.genContribution{min-width:0;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.genName{flex-wrap:nowrap;min-width:0}
+.genName strong{font-size:13px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.genName small{font-size:12px;white-space:nowrap;color:#60738e}
+.genRank{color:#174dcc;background:#ebf1ff;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600}
+.genEquation{overflow:auto;max-height:270px;scrollbar-width:thin;font-size:13px;padding:3px 0 7px}
+.genEquation.cutoff:not(.unfold){overflow-y:hidden;mask-image:linear-gradient(black 80%,transparent)}
+.genEquation.unfold{max-height:none}
+.genExpand{font-size:12px;color:var(--blue);align-self:center;padding:3px 8px;margin-top:-12px}
+.genUV{margin-left:auto;padding:3px 8px;border-radius:6px;color:#145b8b;background:#eef7fd;max-width:55%;font-size:12px;white-space:normal;line-height:1.4}
+.genUV:hover{background:#e0f0fc}
+.genEquation .katex-display{margin:0}
+.genEquation .katex-display>.katex{display:inline-block;text-align:left;white-space:nowrap}
+.genRowButtons{gap:17px}
+.genRowButtons .btn{margin-left:auto;color:#174fcf}
+#genSource{resize:none;height:55dvh;font:13px/1.6 Consolas,monospace}
+@media(max-width:960px){.genLong{display:none}}
+@media(max-width:670px){
+  dialog:has(#genBody) .dbody{padding:13px}
+  .genParams{grid-template-columns:1fr 90px;gap:8px}
+  .genParams label:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+  .genPresets{margin-bottom:11px;gap:5px}
+  .genPreset{font-size:11px;padding:3px 7px}
+  .genToolbar>div{gap:10px}
+  #genReaction{font-size:14px}
+  #genStates{grid-template-columns:minmax(0,1fr);gap:8px}
+  .genArrow{display:none}
+  .genSide{padding:9px 10px}
+  .genParticle{grid-template-columns:24px 1fr 27px 27px;gap:4px;margin:5px 0}
+  .genParticle select,.genAppend{font-size:13px;min-height:32px;padding:4px 7px}
+  .genParticle .icon-btn{width:27px;height:29px}
+  .genOverview{gap:7px 9px;padding:10px}
+  .genSign{order:1;margin-left:auto}
+  .genContext{order:2;flex:0 0 100%}
+  .genTotal b{font-size:22px}
+  .genCard{grid-template-columns:1fr}
+  .genPreview{border-right:0;border-bottom:1px solid var(--line);padding:6px}
+  .genPreview svg{height:135px}
+  .genContribution{padding:9px 11px}
+  .genName{flex-wrap:wrap;gap:4px 7px}
+  .genName strong{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .genUV{max-width:100%;margin-left:0}
+  .genNav .icon,.genBatch .icon,.dfoot:has(.genBatch) .icon{display:none}
+  .genNav,.genBatch{gap:5px}
+  .genNav .btn,.genRowButtons .btn{padding:3px 7px}
+  dialog:has(#genBody) .dfoot{gap:5px;padding:10px}
+  dialog:has(#genBody) .dfoot .btn{padding-inline:8px;font-size:12px}
+  .genPager{flex-wrap:wrap;gap:4px}
+}
+@media(max-width:480px){
+  #toolrow .tools:not(.dock){gap:4px}
+  #toolrow .tools:not(.dock) .dock.btn{font-size:12px;padding:0 7px}
+  #toolrow .tools:not(.dock) .dock.btn .icon{display:none}
+}
+@media(max-width:379px){
+  #toolrow .tools.dock .icon-btn{width:25px}
+  #toolrow .tools:not(.dock) .dock.btn{padding:0 5px}
+  #toolrow .tools:not(.dock) .icon-btn.dock{width:30px}
+}
+@media(max-width:343px){
+  #toolrow .tools.dock .icon-btn{width:22px}
+  #toolrow .tools.dock #mobileSign{width:32px}
+  #toolrow .tools:not(.dock){gap:2px}
+}
+@media(prefers-reduced-motion:reduce){.genSpinner{animation:none}}

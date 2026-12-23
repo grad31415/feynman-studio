@@ -75,9 +75,9 @@
     to.push(serialize());doc=JSON.parse(from.pop());
     current=armed=near=null;save();update(true);
   }
-  function setDoc(newDoc) {
+  function setDoc(newDoc,initialTab='amplitude') {
     if (modal.open) modal.close();
-    toggleParts(false);closeMenu();setTab('amplitude',false);
+    toggleParts(false);closeMenu();setTab(initialTab,false);
     edit(()=>{doc=newDoc;group=search.value='';},{fit:true});
   }
   function update(fit=false) {
@@ -384,7 +384,7 @@
     const info=empty?'編集中':err?'未接続':calc.preview?'伝播関数':calc.loops?calc.loops+' ループ積分':'Tree level';
     const alerts=calc.warnings.length;
     $('#status').innerHTML=`<span class="token${err||alerts?' warn':''}">${icon(err||alerts?'info':empty?'branch':'saved',15)}${info}</span>`+
-      (calc.uv?.blocks.length?`<button data-action="uv" class="uvLink">UV　${calc.uv.blocks.map(b=>b.zero?'寄与ゼロ':'D = '+b.degree).join(' / ')}</button>`:'')+
+      (calc.uv?.blocks.length?`<button data-action="uv" class="uvLink">UV　${calc.uv.blocks.length>2?calc.uv.blocks.length+' 部分図':calc.uv.blocks.map(b=>FDPanels.shortUV(b)).join(' / ')}</button>`:'')+
       (calc.definitions?.length?'<button data-action="tensor" class="uvLink">頂点の定義</button>':'')+
       `<span class="meta"><span>頂点 ${graph.nodes.length}</span><span>内部線 ${graph.edges.length}</span>${graph.wires?.length?`<span>組立中 ${graph.wires.length}</span>`:''}<span>外線 ${G.visible(graph).length}</span></span>`+
       (calc.process&&!err?`<span class="process">${math(calc.process)}</span>`:'')+
@@ -450,10 +450,10 @@
       $('#manual').value=value;$('#manual').select();
     }
   }
-  function download(value,ext,mime) {
+  function download(value,ext,mime,title=doc.title) {
     const a=document.createElement('a');
     const url=URL.createObjectURL(value instanceof Blob?value:new Blob([value],{type:mime+';charset=utf-8'}));
-    a.href=url;a.download=(doc.title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,80)||'diagram')+ext;
+    a.href=url;a.download=(title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,80)||'diagram')+ext;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   function graphic() {
@@ -648,7 +648,7 @@
       <h3>参照した規約</h3>
       <p><a href="https://arxiv.org/abs/gr-qc/0112032" target="_blank" rel="noopener noreferrer">重力と物質の頂点</a>、
       <a href="https://arxiv.org/abs/1702.00319" target="_blank" rel="noopener noreferrer">重力の有効場理論</a>、
-      <a href="https://www.staff.uni-mainz.de/jkopp/qft2-2016-material/lecture-notes.pdf#page=166" target="_blank" rel="noopener noreferrer">QED の発散次数</a>、
+      <a href="https://www.staff.uni-mainz.de/jkopp/qft1-2016-material/lecture-notes.pdf#page=166" target="_blank" rel="noopener noreferrer">QED の発散次数</a>、
       <a href="https://www.sns.ias.edu/~haehl/files/QFT2.pdf#page=117" target="_blank" rel="noopener noreferrer">QCD の横波条件</a>。</p>
       <p><a href="https://arxiv.org/abs/1209.6213" target="_blank" rel="noopener noreferrer">Romão &amp; Silva, §§4–5</a> の ${math(t`\eta_e=-1,\ \eta=\eta_Z=\eta_s=+1`)} を使用。
       <a href="https://davidtong.org/teaching/quantum-field-theory/qfthtml/S5" target="_blank" rel="noopener noreferrer">Tong, Quantum Field Theory §5</a> も参照。</p>`,btn('close','閉じる'),true);
@@ -656,7 +656,7 @@
   function help() {
     showDialog('Feynman Studio の使い方',`
       <div class="helpnote">最初の図で、中央の光子の波線をクリックして「切り離す」を選びます。現れたオレンジの端点をもう一方に重ねると、振幅が元に戻ります。</div>
-      ${/^https?:$/.test(location.protocol)?`<p><a href="Feynman%20Studio.html" download="Feynman Studio.html">オフライン版を保存</a>　<a href="作例100.zip" download>作例100件を保存</a>　<a href="https://github.com/grad31415/feynman-studio" target="_blank" rel="noopener noreferrer">GitHub・使い方</a></p>
+      ${/^https?:$/.test(location.protocol)?`<p><a href="Feynman%20Studio.html?v=1.2" download="Feynman Studio.html">オフライン版を保存</a>　<a href="作例100.zip?v=1.2" download>作例100件を保存</a>　<a href="https://github.com/grad31415/feynman-studio" target="_blank" rel="noopener noreferrer">GitHub・使い方</a></p>
       <p>公開ページとオフライン版の間で図を移すには、元の画面で「JSON に保存」を選び、移行先で「ファイルを開く」を使います。</p>`:''}
       <h3>手で組み立てる</h3>
       <ol><li>モデルを選んで「ラグランジアン」で相互作用を設定します。式を直接入力できるのは実スカラー場です。</li>
@@ -665,12 +665,15 @@
       <li>白い端点は接続できる位置です。ドラッグすると接続できる端点が緑に光ります。端点を順番に2回クリックしてもつながります。矢印は粒子の流れを表し、入射・出射とは区別されます。</li>
       <li>外線を選ぶと入射・出射や番号を変更できます。内部線をドラッグすると曲がります。同じ頂点や同じ頂点対の複数の脚をつなぐとループになります。</li>
       <li>数式と図にマウスを重ねて対応を確認します。右上の表示設定で「内部線の運動量」と「運動量の矢印」をオンにすると、灰色の矢印が運動量の向きを示します。内部線の運動量は「計算過程」で確認できます。</li></ol>
+      <h3>外線から振幅を列挙する</h3>
+      <p>右上の「振幅を列挙」で理論、入射・出射粒子、ループ数を指定します。「現在の図から」で外線を読み込めます。初期設定の「散乱用」は外脚補正と1点部分図を除きます。「連結図すべて」ではそれらも数えます。振幅を見比べ、「図を開く」で編集できます。もう一度「振幅を列挙」を押すと一覧に戻れます。</p>
+      <p>同じ外線番号を保った同型図は1件です。反粒子やループの矢印は区別します。数えるのは有効な頂点で作れる図で、相殺する図も含みます。「総数のみ」では図を生成せずに数えられます。</p>
       <h3>作例と計算</h3>
       <p>「作例」で分野とループ数を絞れます。「計算過程」から同じ外線を持つ別の図に移れます。計量は左上でいつでも変換でき、モバイルではキャンバス左上の符号でも変更できます。「発散次数」の内部線や部分図にマウスを合わせると対象が光ります。</p>
       <h3>保存と出力</h3>
       <p>このブラウザに最後の図を自動保存します。履歴は開いている間だけ残ります。大切な図は「ファイル」から JSON に保存してください。「LaTeX」の式は amsmath を読み込んだ文書の数式環境に貼り付けます。TikZ のコード先頭には必要なライブラリのコメントがあります。単独でコンパイルする場合は「エクスポート」から TikZ 文書を保存します。</p>
       <div class="keys">${[['元に戻す','Ctrl + Z'],['やり直す','Ctrl + Y'],['複製','Ctrl + D'],['削除・切り離し','Delete'],['頂点を回転','R'],['パーツ検索','/'],['全体を表示','F'],['画面移動','Space + ドラッグ'],['保存','Ctrl + S'],['選択解除','Esc']].map(([a,b])=>`<p>${a}<kbd>${b}</kbd></p>`).join('')}</div>
-      <p>Feynman Studio 1.1　・　数式表示 KaTeX（MIT License）</p>`,btn('conventions','計算規約','book')+btn('close','閉じる','','primary'),true);
+      <p>Feynman Studio 1.2　・　数式表示 KaTeX（MIT License）</p>`,btn('conventions','計算規約','book')+btn('close','閉じる','','primary'),true);
   }
 
 
@@ -931,7 +934,9 @@
     if (!value) {$('#newName').focus();return;}
     modal.close();edit(()=>{doc.title=value;});
   }
+  const generator=FDSearch.create({modal,showDialog,math,setDoc,changeMetric:()=>actions.toggleMetric(),download});
   const actions={
+    enumerate:()=>generator.open(doc,model,calc),
     rename,renameAccept,help,conventions,metricInfo:conventions,notes:conventions,applyModel,examples:examplesDialog,
     toggleMetric:()=>edit(()=>{doc.metric=-doc.metric;},{keep:true}),
     uv:()=>setTab('uv'),tensor:()=>showDialog('重力頂点の定義',tensorHelp(calc.definitions),btn('close','閉じる'),true),

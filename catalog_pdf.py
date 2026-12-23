@@ -78,7 +78,7 @@ def overlay(c,w,h,d,sign):
         text(c,left+13,108-14*j,row,10)
     q='     '.join('q'+str(i+1).translate(sub)+' = '+momentum(val) for i,val in enumerate(d['q']))
     text(c,left+13,78,('内部運動量    '+q) if q else '頂点1個で内部線はありません。',9,'jp',gray,limit=right-left-29)
-    text(c,left,41,'Feynman Studio   /   1.1',9,'sans',gray)
+    text(c,left,41,'Feynman Studio   /   1.2',9,'sans',gray)
     text(c,right,41,f"{d['number']:03}    /    100",9,'sans',gray,'right')
     c.showPage()
 def compose(folder,output,data,sign):
@@ -94,7 +94,7 @@ def compose(folder,output,data,sign):
     stream.seek(0)
     frames=PdfReader(stream)
     writer=PdfWriter()
-    writer.add_metadata({'/Title':f'Feynman Studio 1.1 | 作例100選 | Mostly {sign}', '/Author':'Feynman Studio'})
+    writer.add_metadata({'/Title':f'Feynman Studio 1.2 | 作例100選 | Mostly {sign}', '/Author':'Feynman Studio'})
     with pdfplumber.open(source) as book:
         for i,d in enumerate(data):
             p=book.pages[i]

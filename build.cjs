@@ -13,14 +13,15 @@ if (/url\(fonts\//.test(css)) throw Error('A font was not inlined.');
 const scripts=[];
 const assembled=read('index.html')
   .replace(/<link rel="stylesheet" href="vendor\/katex\/katex.min.css">/,()=>'<style>'+css+'</style>')
-  .replace(/<link rel="stylesheet" href="style.css">/,()=>'<style>'+read('style.css')+'</style>')
+  .replace(/<link rel="stylesheet" href="style\.css(?:\?v=[\d.]+)?">/,()=>'<style>'+read('style.css')+'</style>')
   .replaceAll('logo.svg',data('logo.svg','image/svg+xml'))
-  .replace(/<script defer src="([^"]+)"><\/script>/g,(_,name)=>{
+  .replace(/^[ \t]*<script defer src="([^"?]+)(?:\?v=[\d.]+)?"><\/script>\r?\n/gm,(_,name)=>{
     scripts.push('<script>\n'+read(name).replace(/<\/script/gi,'<\\/script')+'\n</script>');
     return '';
   })
   .replace('</body>',()=>scripts.join('\n')+'\n</body>')
-  .replace('<html lang="ja">',()=>'<html lang="ja">\n<!-- Feynman Studio 1.1 / KaTeX v0.16.22\n'+read('vendor/katex/LICENSE')+'-->');
+  .replace('<html lang="ja">',()=>'<html lang="ja">\n<!-- Feynman Studio 1.2 / KaTeX v0.16.22\n'+read('vendor/katex/LICENSE')+'-->');
+if (/<script defer src=|<link rel="stylesheet"/.test(assembled)) throw Error('An external script or stylesheet was not inlined.');
 const file=path.join(base,'Feynman Studio.html');
 fs.writeFileSync(file,assembled);
 console.log('Built',path.basename(file),fs.statSync(file).size,'bytes.',scripts.length,'scripts embedded.');

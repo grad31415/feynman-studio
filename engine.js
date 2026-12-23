@@ -249,7 +249,7 @@
     const lines=[...rows,...result.definitions];
     return lines.length===1?result.equation:'\\begin{aligned}\n  &'+lines.join(' \\\\\n  &')+'\n\\end{aligned}';
   }
-  function calculate(model,graph) {
+  function calculate(model,graph,{uv=true}={}) {
     const result={errors:[],warnings:[],loops:0,states:[],factors:[],momenta:{},blocks:[],latex:'',tagged:'',sign:1,
       conservation:'',process:'',symmetry:null,fermionLoops:0};
     if (graph.wires?.length) {
@@ -281,7 +281,7 @@
     result.conservation=sum(incoming)+'='+sum(outgoing);
     const {momenta,loops}=routing;
     result.loops=loops;
-    result.uv=globalThis.FDUV.analyze(model,graph);
+    if(uv)result.uv=globalThis.FDUV.analyze(model,graph);
     for (const [id,m] of momenta) result.momenta[id]=expr(m);
     if (!states.length) result.warnings.push('真空図の形式的な寄与です。全体の時空体積を省略しています。');
     else if (!incoming.length||!outgoing.length) result.warnings.push('入射または出射がありません。外線を選んで向きを変更できます。');
