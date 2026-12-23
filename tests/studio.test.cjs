@@ -1,0 +1,143 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const url=pathToFileURL(path.resolve(__dirname,process.env.FD_STANDALONE?'../Feynman Studio.html':'../index.html')).href;
+const screen=process.env.FD_SCREEN;
+async function test(browser) {
+  const page=await browser.newPage({viewport:{width:1366,height:850},acceptDownloads:true});
+  const issues=[];
+  page.on('pageerror',e=>{issues.push(e.message);console.error(e.message);});
+  page.on('console',m=>{if (m.type()==='error') issues.push(m.text());});
+  page.on('requestfailed',r=>issues.push('network failure '+r.url()));
+  page.on('request',r=>{if (/^https?:/.test(r.url())) issues.push('unexpected network request');});
+  page.setDefaultTimeout(4500);
+  const loc=s=>page.locator(s).first();
+  const act=s=>loc('[data-action="'+s+'"]:visible').click();
+  const shot=async name=>{if (screen) await page.screenshot({path:path.join(screen,name+'.png')});};
+  const tab=name=>loc('[data-tab="'+name+'"]').click();
+  const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('FeynmanStudio.v1')));
+  const count=s=>page.locator(s).count();
+  const txt=s=>loc(s).innerText();
+  const formula=()=>loc('.formula annotation').textContent();
+  const pos=async selector=>{
+    const b=await loc(selector).boundingBox();
+    assert(b,'Missing '+selector);
+    return [b.x+b.width/2,b.y+b.height/2];
+  };
+  const drag=async (selector,point)=>{
+    const start=await pos(selector);
+    await page.mouse.move(...start);await page.mouse.down();
+    await page.mouse.move(...point,{steps:14});await page.mouse.up();
+  };
+  const end=(id,port)=>'.end[data-id="v'+id+':'+port+'"]';
+  const part=type=>'.part[data-type="'+type+'"]';
+  const pt=async selector=>{await page.mouse.click(...await pos(selector));};
+  const saveFile=async(section,name)=>{
+    await act(section);
+    const downloaded=page.waitForEvent('download');
+    await act(name);
+    return (await downloaded).path();
+  };
+  try {
+    // Capture writes in the test page so these checks never change the system clipboard.
+    await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v;}}}));
+    await page.goto(url);
+    await page.evaluate(()=>document.fonts.ready);
+
+    const example=async(id,search='')=>{await act('examples');if(search) await loc('#exSearch').fill(search);await act('example:'+id);};
+    const wireEnd=i=>`.end[data-id="w1:${i}"]`;
+    const live=()=>count('.example:not([hidden])');
+    const partClick=async type=>loc(part(type)).click();
+    const sig=async v=>{
+      await act('metric:'+v);assert.equal((await data()).metric,v);
+      assert.equal(await loc(`#metric button[data-action="metric:${v}"]`).getAttribute('aria-pressed'),'true');
+    };
+    const blank=async()=>{await act('files');await act('new');};
+    const start=await data(),initial=await formula();
+    await sig(-1);
+    assert.match(await formula(),/-i\\epsilon/);assert.doesNotMatch(await formula(),/-i e\\gamma/);
+    assert.deepEqual((await data()).graph,start.graph);
+    await tab('latex');await act('copy');assert.equal(await page.evaluate(()=>window.copied),await txt('pre'));
+    await page.reload();assert.equal((await data()).metric,-1);
+    await sig(1);assert.equal(await formula(),initial);
+    await act('undo');assert.equal((await data()).metric,-1);
+    await act('examples');
+    assert.equal(await live(),100);
+    await loc('#exGroup').selectOption('重力');assert.equal(await live(),16);
+    await loc('#exLoops').selectOption('loop');assert.equal(await live(),5);
+    await loc('#exReset').click();await loc('#exSearch').fill('compton');
+    assert(await live()>=6);
+    await loc('#exSearch').fill('003');assert.equal(await live(),1);
+    await loc('#exSearch').fill('74xzzzz');assert.equal(await live(),0);
+    assert(await loc('#exNone').isVisible());
+    await loc('#exReset').click();await loc('#exLoops').selectOption('2');assert.equal(await live(),2);
+    await act('example:sunset');
+    assert.equal((await data()).metric,-1);
+    await tab('uv');assert.equal(await count('.uvSub'),3);
+    await act('expand');await loc('.uvSub summary').click();await loc('.uvSub summary').hover();
+    assert.equal(await count('#scene .edge.lit'),2);
+    await shot('uv-sunset');await act('expand');
+    await example('vp-insert','真空偏極');await act('uv');
+    assert.match(await txt('#result'),/2 → 0/);
+    assert.match(await txt('#result'),/Ward/);
+    await act('copy');assert.match(await page.evaluate(()=>window.copied),/D_\{1\}/);
+    await shot('uv-vp');
+    await example('light');await tab('uv');assert.match(await txt('#result'),/D ≤ −4/);
+    await example('furry');await tab('uv');assert.match(await txt('#result'),/Furry/);
+    await example('gr-s','重力');await tab('steps');assert.equal(await count('.lesson .link'),3);
+    await act('example:gr-t');assert.match(await formula(),/mathcal V/);
+    await act('tensor');assert.equal(await count('.katex-error'),0);
+    await shot('tensor');await act('close');
+    await tab('latex');assert.match(await txt('pre'),/\\substack/);
+    await tab('tikz');assert.match(await txt('pre'),/fd graviton/);
+    await tab('amplitude');await act('conventions');assert.equal(await count('.katex-error'),0);
+    await act('close');await sig(1);
+    await example('gr-newton');await shot('gravity');
+    await example('gr-box');await tab('uv');assert.match(await txt('#result'),/4 → 0/);
+    await act('expand');await shot('uv-gravity');await act('expand');
+    console.log('PASS  signature switching, gallery, UV blocks, highlighted subgraphs, compact tensors and gravity output');
+
+    await blank();await act('palette:lines');assert.equal(await count('.propPart'),6);
+    await partClick('line-grav');assert.match(await formula(),/g_\{\\mu \\rho\}/);
+    assert.equal(await count('.wire'),1);
+    await sig(-1);assert.match(await formula(),/-i\\big/);
+    await tab('tikz');assert.match(await txt('pre'),/fd graviton/);
+    await tab('amplitude');await shot('wire');
+    await page.reload();assert.equal(await count('.wire'),1);
+    await pt(wireEnd(0));await partClick('phiphiH');
+    assert.equal(await count('.node'),1);assert.equal(await count('.wire'),1);
+    await page.reload();assert.equal(await count('.wire'),1);
+    await drag(part('chichiH'),await pos(wireEnd(1)));
+    assert.equal(await count('.wire'),0);assert.equal(await count('.node'),2);assert.equal(await count('.edge'),1);
+    assert.match(await formula(),/\\kappa/);
+    await act('undo');assert.equal(await count('.wire'),1);
+    await act('redo');assert.equal(await count('.wire'),0);
+    await shot('gravity-built');await example('ann');await sig(1);await blank();
+    await partClick('eeA');await partClick('mmA');
+    await pt(end(1,2));await act('palette:lines');await partClick('line-A');
+    assert.equal(await count('.wire'),1);
+    await pt(wireEnd(1));await pt(end(2,2));
+    assert.equal(await count('.wire'),0);
+    assert.equal(await count('.edge'),1);assert.equal(await formula(),initial);
+    await pt('.edge');await act('wireInfo');await act('lineCopy:A');
+    assert.match(await page.evaluate(()=>window.copied),/q\^2/);
+    await blank();await partClick('line-e');
+    await pt('.wire');await act('flipWire');await act('delete');assert.equal(await count('.wire'),0);
+    await act('undo');assert.equal(await count('.wire'),1);
+    await drag('.wire',[700,290]);
+    await act('palette:vertices');await partClick('eeA');await partClick('eeA');
+    await drag(wireEnd(0),await pos(end(1,0)));
+    await drag(wireEnd(1),await pos(end(2,1)));
+    assert.equal(await count('.wire'),0);
+    assert.equal(await count('.edge'),1);assert.match(await formula(),/not/);
+    console.log('PASS  placing, dragging, joining, copying, reloading, undoing and redoing standalone propagators');
+    assert.deepEqual(issues,[]);
+  } catch(e) {await shot('studio-failed');throw e;}
+}
+(async()=>{
+  const browser=await chromium.launch({channel:process.env.FD_BROWSER||'chrome',headless:true});
+  try {await test(browser);} finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

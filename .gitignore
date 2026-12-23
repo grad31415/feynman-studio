@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.aux
+*.synctex.gz
+*.feynman.json
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="ファインマン図を手で組み立て、図と散乱振幅の対応やUV発散次数を確認できる日本語エディタ。100件の作例とLaTeX・TikZ出力に対応。">
+  <meta name="theme-color" content="#2855ed">
+  <title>Feynman Studio</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="models.js"></script>
+  <script defer src="scalar.js"></script>
+  <script defer src="physics.js"></script>
+  <script defer src="graph.js"></script>
+  <script defer src="examples.js"></script>
+  <script defer src="uv.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="export.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="panels.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.svg" width="36" height="36" alt=""><span>Feynman <b>Studio</b></span></div>
+  <div class="docline">
+    <button id="rename" data-action="rename" title="名前を変更"><span id="title"></span><i data-icon="pen" data-size="15"></i></button>
+    <div id="saved"></div>
+  </div>
+  <div class="actions">
+    <button class="btn plain" data-action="help" title="使い方 (?)"><i data-icon="help"></i><span>使い方</span></button>
+    <button class="btn" data-action="files" title="ファイル"><i data-icon="folder"></i><span>ファイル</span><i data-icon="down" data-size="14"></i></button>
+    <button class="btn primary" data-action="export" title="エクスポート"><i data-icon="download"></i><span>エクスポート</span><i data-icon="down" data-size="14"></i></button>
+  </div>
+</header>
+<main>
+  <aside id="sidebar">
+    <section id="theory">
+      <div class="row">
+        <h2>理論モデル</h2>
+        <button class="link" data-action="lagrangian"><i data-icon="pen" data-size="14"></i>ラグランジアン</button>
+        <button class="mobile icon-btn" data-action="parts"><i data-icon="close"></i></button>
+      </div>
+      <button id="model" class="btn" data-action="models"><i data-icon="atom" data-size="21"></i><span id="modelText"></span><i data-icon="down" data-size="16"></i></button>
+      <div class="row metricRow"><h2>計量の符号</h2><button class="link" data-action="metricInfo" title="計算規約を開く">規約を見る</button></div>
+      <div class="switches" id="metric" role="group" aria-label="計量の符号">
+        <button data-action="metric:1" aria-pressed="true"><span>Mostly minus</span><b>+ − − −</b></button>
+        <button data-action="metric:-1" aria-pressed="false"><span>Mostly plus</span><b>− + + +</b></button>
+      </div>
+    </section>
+    <section id="library">
+      <div class="switches" id="palette" role="group" aria-label="パーツの種類">
+        <button data-action="palette:vertices" aria-pressed="true">頂点</button>
+        <button data-action="palette:lines" aria-pressed="false">伝播関数</button>
+      </div>
+      <div class="row">
+        <h2><span id="paletteName">頂点パーツ</span> <span id="count"></span></h2>
+        <button id="filter" class="quiet" data-action="groups" title="相互作用で絞り込み"></button>
+      </div>
+      <div class="searchbox"><i data-icon="search" data-size="17"></i><input type="text" id="search" aria-label="パーツを検索" placeholder="粒子名・記号で検索" autocomplete="off"><button id="searchClear" title="検索をクリア" data-action="searchClear">/</button></div>
+    </section>
+    <div id="shelf"></div>
+    <div class="hint"><i data-icon="mouse" data-size="16"></i>ドラッグまたはクリックで追加</div>
+  </aside>
+  <div id="shade" data-action="parts"></div>
+  <section id="workspace">
+    <div id="board" class="dots">
+      <svg xmlns="http://www.w3.org/2000/svg" id="canvas" aria-label="ダイアグラム編集キャンバス" tabindex="0" width="100%" height="100%"><g id="scene"></g></svg>
+      <div id="empty" hidden><span id="emptyIcon"></span><strong>頂点や伝播関数を置いてみましょう</strong><span>パーツを選んで、線の端どうしをつなぎます。</span><button class="btn" data-action="examples">作例から始める</button></div>
+      <div id="toolrow">
+        <div class="dock tools">
+          <button class="mobile icon-btn" title="頂点・伝播関数" data-action="parts"><i data-icon="branch" data-size="20"></i></button>
+          <button class="mobile icon-btn" id="mobileSign" data-action="toggleMetric" aria-label="計量の符号を切り替え">+−−−</button>
+          <button class="icon-btn on" title="選択・編集 (V)" data-action="pointer"><i data-icon="pointer" data-size="19"></i></button>
+          <button class="icon-btn" title="キャンバスを移動 (H)" data-action="hand"><i data-icon="hand" data-size="19"></i></button>
+          <span class="sep"></span>
+          <button class="icon-btn" title="元に戻す (Ctrl+Z)" data-action="undo"><i data-icon="undo" data-size="19"></i></button>
+          <button class="icon-btn" title="やり直す (Ctrl+Y)" data-action="redo"><i data-icon="redo" data-size="19"></i></button>
+          <span class="sep"></span>
+          <button class="icon-btn danger" title="キャンバスを空にする" data-action="clear"><i data-icon="trash" data-size="18"></i></button>
+        </div>
+        <div class="tools">
+          <button class="dock btn" data-action="examples" title="作例を開く"><i data-icon="grid" data-size="17"></i><span>作例</span><i data-icon="down" data-size="14"></i></button>
+          <button class="dock icon-btn" data-action="settings" title="表示設定"><i data-icon="settings" data-size="19"></i></button>
+        </div>
+      </div>
+      <div id="selection" hidden></div>
+      <div id="boardFoot">
+        <div id="legend"></div>
+        <div class="dock tools zoom">
+          <button class="icon-btn" data-action="minus" title="縮小"><i data-icon="minus"></i></button>
+          <button class="icon-btn" id="percent" data-action="actual" title="100%に戻す">100%</button>
+          <button class="icon-btn" data-action="plus" title="拡大"><i data-icon="add"></i></button>
+          <span class="sep"></span>
+          <button class="icon-btn" data-action="fit" title="全体を表示 (F)"><i data-icon="fit"></i></button>
+        </div>
+      </div>
+      <div class="toast" role="status" hidden></div>
+    </div>
+    <section id="inspector">
+      <div id="splitter" title="高さを変更"></div>
+      <div id="inspectorHeader">
+        <div id="tabs" role="tablist">
+          <button data-tab="amplitude" role="tab" aria-selected="true"><i data-icon="function"></i>散乱振幅</button>
+          <button data-tab="steps" role="tab"><i data-icon="list"></i>計算過程</button>
+          <button data-tab="uv" role="tab">発散次数</button>
+          <button data-tab="latex" role="tab">LaTeX</button>
+          <button data-tab="tikz" role="tab">TikZ</button>
+        </div>
+        <div class="resultActions">
+          <button id="copy" class="btn" data-action="copy" title="コピー"><i data-icon="copy" data-size="16"></i><span>LaTeX をコピー</span></button>
+          <button class="icon-btn" data-action="expand" title="表示を広げる"><i data-icon="expand"></i></button>
+        </div>
+      </div>
+      <div id="result" role="tabpanel"></div>
+      <div id="status"></div>
+    </section>
+  </section>
+</main>
+<div id="menu" class="menu" hidden></div>
+<div id="tip" hidden></div>
+<dialog id="modal"></dialog>
+<input id="loadFile" type="file" accept=".json,application/json" hidden>
+<noscript>Feynman Studio を使うにはブラウザの JavaScript を有効にしてください。</noscript>
+</body>
+</html>

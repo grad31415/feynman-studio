@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.pdf binary
+*.zip binary
+*.min.js linguist-vendored
+*.min.css linguist-vendored
+Feynman[[:space:]]Studio.html linguist-generated
